@@ -16,9 +16,12 @@ command='export PATH=/opt/homebrew/bin:/usr/local/bin:$PATH; if ! colima status 
 /usr/bin/osascript - "$command" <<'APPLESCRIPT'
 on run argv
   set shellCommand to item 1 of argv
-  tell application "iTerm"
+  tell application id "com.googlecode.iterm2"
     activate
-    create window with default profile command shellCommand
+    set lazydockerWindow to (create window with default profile)
+    tell current session of lazydockerWindow
+      write text shellCommand
+    end tell
   end tell
 end run
 APPLESCRIPT
