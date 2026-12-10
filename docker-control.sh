@@ -7,40 +7,68 @@
 # @raycast.mode compact
 # @raycast.packageName Docker
 # @raycast.icon 🐳
-# @raycast.description Open lazydocker or control the local Colima Docker VM.
-# @raycast.argument1 { "type": "dropdown", "placeholder": "Action", "data": [{ "title": "Open lazydocker", "value": "open" }, { "title": "Show status", "value": "status" }, { "title": "Start Docker", "value": "start" }, { "title": "Restart Docker", "value": "restart" }, { "title": "Stop Docker gracefully", "value": "stop" }, { "title": "Force stop Docker", "value": "force-stop" }] }
+# @raycast.description Open a Docker dashboard or control the local Colima VM.
+# @raycast.argument1 { "type": "dropdown", "placeholder": "Action", "data": [{ "title": "Open web dashboard", "value": "dashboard" }, { "title": "Open terminal dashboard", "value": "terminal" }, { "title": "Show status", "value": "status" }, { "title": "Start Docker", "value": "start" }, { "title": "Restart Docker", "value": "restart" }, { "title": "Stop Docker gracefully", "value": "stop" }, { "title": "Force stop Docker", "value": "force-stop" }] }
 
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-profile="${COLIMA_PROFILE:-dev}"
 colima_bin="${COLIMA_BIN:-colima}"
+docker_bin="${DOCKER_BIN:-docker}"
 script_dir="$(cd -- "$(dirname -- "$0")" && pwd)"
 action="${1:-status}"
+
+current_context="$($docker_bin context show 2>/dev/null || true)"
+case "$current_context" in
+  colima)
+    detected_profile="default"
+    ;;
+  colima-*)
+    detected_profile="${current_context#colima-}"
+    ;;
+  *)
+    detected_profile="default"
+    ;;
+esac
+profile="${COLIMA_PROFILE:-$detected_profile}"
 
 colima_running() {
   "$colima_bin" status --profile "$profile" >/dev/null 2>&1
 }
 
+use_profile_context() {
+  local context="colima"
+  if [[ "$profile" != "default" ]]; then
+    context="colima-$profile"
+  fi
+  "$docker_bin" context use "$context" >/dev/null
+}
+
 case "$action" in
-  open)
+  dashboard)
+    "$script_dir/open-docker-dashboard.sh"
+    ;;
+  terminal)
     "$script_dir/open-lazydocker.sh"
     printf 'Opening lazydocker…\n'
     ;;
   status)
     if colima_running; then
-      "$colima_bin" status --profile "$profile"
+      printf 'Colima profile: %s · Docker context: %s\n\n' "$profile" "$current_context"
+      "$docker_bin" ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
     else
-      printf 'Docker is stopped (Colima profile: %s).\n' "$profile"
+      printf 'Docker is stopped (Colima profile: %s · context: %s).\n' "$profile" "$current_context"
     fi
     ;;
   start)
     if colima_running; then
+      use_profile_context
       printf 'Docker is already running (Colima profile: %s).\n' "$profile"
     else
       "$colima_bin" start --profile "$profile"
-      printf 'Docker started.\n'
+      use_profile_context
+      printf 'Docker started (Colima profile: %s).\n' "$profile"
     fi
     ;;
   restart)
@@ -48,7 +76,8 @@ case "$action" in
       "$colima_bin" stop --profile "$profile"
     fi
     "$colima_bin" start --profile "$profile"
-    printf 'Docker restarted.\n'
+    use_profile_context
+    printf 'Docker restarted (Colima profile: %s).\n' "$profile"
     ;;
   stop)
     if colima_running; then
