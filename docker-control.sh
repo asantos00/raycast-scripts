@@ -8,7 +8,7 @@
 # @raycast.packageName Docker
 # @raycast.icon 🐳
 # @raycast.description Open a Docker dashboard or control the local Colima VM.
-# @raycast.argument1 { "type": "dropdown", "placeholder": "Action", "data": [{ "title": "Open web dashboard", "value": "dashboard" }, { "title": "Open terminal dashboard", "value": "terminal" }, { "title": "Show status", "value": "status" }, { "title": "Start Docker", "value": "start" }, { "title": "Restart Docker", "value": "restart" }, { "title": "Stop Docker gracefully", "value": "stop" }, { "title": "Force stop Docker", "value": "force-stop" }] }
+# @raycast.argument1 { "type": "dropdown", "placeholder": "Action", "data": [{ "title": "Open web dashboard", "value": "dashboard" }, { "title": "Stop web dashboard", "value": "stop-dashboard" }, { "title": "Open terminal dashboard", "value": "terminal" }, { "title": "Show status", "value": "status" }, { "title": "Start Docker", "value": "start" }, { "title": "Restart Docker", "value": "restart" }, { "title": "Stop Docker gracefully", "value": "stop" }, { "title": "Force stop Docker", "value": "force-stop" }] }
 
 set -euo pipefail
 
@@ -48,6 +48,9 @@ use_profile_context() {
 case "$action" in
   dashboard)
     "$script_dir/open-docker-dashboard.sh"
+    ;;
+  stop-dashboard)
+    "$script_dir/stop-docker-dashboard.sh"
     ;;
   terminal)
     "$script_dir/open-lazydocker.sh"

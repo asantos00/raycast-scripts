@@ -7,14 +7,18 @@
 # @raycast.mode compact
 # @raycast.packageName Docker
 # @raycast.icon 🐳
-# @raycast.description Open the local Oriel dashboard for containers, images, volumes, logs, and Colima.
+# @raycast.description Start Oriel on demand and open the local Docker dashboard.
 
 set -euo pipefail
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
-dashboard_url="${ORIEL_URL:-http://127.0.0.1:4321}"
+port="${ORIEL_PORT:-4321}"
+dashboard_url="http://127.0.0.1:$port"
 oriel_bin="${ORIEL_BIN:-oriel}"
+state_dir="$HOME/Library/Caches/com.asantos00.oriel-dashboard"
+pid_file="$state_dir/oriel.pid"
+mkdir -p "$state_dir"
 
 if ! command -v "$oriel_bin" >/dev/null 2>&1; then
   printf 'Oriel is not installed. Run: brew install ParadoxInfinite/oriel/oriel\n' >&2
@@ -22,7 +26,9 @@ if ! command -v "$oriel_bin" >/dev/null 2>&1; then
 fi
 
 if ! /usr/bin/curl -fsS "$dashboard_url" >/dev/null 2>&1; then
-  "$oriel_bin" service install >/dev/null
+  rm -f "$pid_file"
+  nohup "$oriel_bin" -no-open -port "$port" </dev/null >"$state_dir/oriel.log" 2>&1 &
+  printf '%s\n' "$!" >"$pid_file"
 
   for _ in {1..20}; do
     if /usr/bin/curl -fsS "$dashboard_url" >/dev/null 2>&1; then
@@ -33,9 +39,10 @@ if ! /usr/bin/curl -fsS "$dashboard_url" >/dev/null 2>&1; then
 fi
 
 if ! /usr/bin/curl -fsS "$dashboard_url" >/dev/null 2>&1; then
+  rm -f "$pid_file"
   printf 'Oriel did not become available at %s. Run: oriel doctor\n' "$dashboard_url" >&2
   exit 1
 fi
 
 /usr/bin/open "$dashboard_url"
-printf 'Opening Docker Dashboard…\n'
+printf 'Oriel started on demand at %s. Run “Stop Docker Dashboard” when finished.\n' "$dashboard_url"
